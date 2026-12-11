@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#fffaf2" />
+  <title>Kindred — Find your person</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+
+    :root {
+      --ink: #18372f;
+      --muted: #6c7c75;
+      --cream: #fffaf2;
+      --paper: #ffffff;
+      --green: #1c765d;
+      --green-dark: #125744;
+      --mint: #e2f3e9;
+      --peach: #ffd8bd;
+      --yellow: #f6d76f;
+      --line: #e5e8df;
+      --shadow: 0 22px 70px rgba(32, 65, 54, .12);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 6% 8%, rgba(255, 216, 189, .55), transparent 24rem),
+        radial-gradient(circle at 94% 92%, rgba(226, 243, 233, .9), transparent 28rem),
+        var(--cream);
+      font-family: "DM Sans", system-ui, sans-serif;
+    }
+
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 28px 0 18px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; letter-spacing: -.4px; }
+    .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; color: white; background: var(--green); box-shadow: 0 8px 24px rgba(28,118,93,.2); }
+    .tiny-note { color: var(--muted); font-size: 13px; }
+
+    main { padding: 28px 0 70px; }
+    .view { display: none; animation: rise .45s cubic-bezier(.2,.8,.2,1); }
+    .view.active { display: block; }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+    .hero { text-align: center; margin: 26px auto 34px; max-width: 700px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; background: var(--mint); color: var(--green-dark); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    h1, h2, h3 { font-family: "Fraunces", Georgia, serif; margin: 0; letter-spacing: -.035em; }
+    h1 { margin-top: 18px; font-size: clamp(42px, 7vw, 72px); line-height: .98; }
+    h1 em { color: var(--green); font-style: normal; position: relative; }
+    .hero p { margin: 20px auto 0; max-width: 560px; color: var(--muted); font-size: 17px; line-height: 1.65; }
+
+    .flow-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, .75fr); gap: 22px; align-items: stretch; }
+    .card { background: rgba(255,255,255,.88); border: 1px solid rgba(255,255,255,.9); border-radius: var(--radius); box-shadow: var(--shadow); backdrop-filter: blur(12px); }
+    .new-card { padding: clamp(24px, 4vw, 42px); }
+    .card-head { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 28px; }
+    .step { flex: 0 0 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--peach); font-weight: 700; }
+    h2 { font-size: clamp(26px, 4vw, 36px); }
+    .subtitle { margin: 8px 0 0; color: var(--muted); line-height: 1.5; }
+
+    .interests { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 11px; }
+    .interest { border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 8px 13px; background: white; color: var(--ink); text-align: center; transition: .18s ease; }
+    .interest:hover { transform: translateY(-2px); border-color: #a9cdbf; }
+    .interest[aria-pressed="true"] { border-color: var(--green); background: var(--mint); box-shadow: inset 0 0 0 1px var(--green); }
+    .interest-icon { display: block; font-size: 24px; margin-bottom: 7px; }
+    .interest-label { font-size: 13px; font-weight: 600; }
+    .selection-meta { min-height: 20px; margin: 18px 0 12px; font-size: 13px; color: var(--muted); }
+    .interest-mode { width: min(360px, 100%); margin: -8px 0 22px; }
+    .voice-panel { display: none; margin-bottom: 22px; padding: 20px; border: 1.5px solid #b9d8cc; border-radius: 18px; background: var(--mint); }
+    .voice-panel.active { display: block; animation: rise .3s ease; }
+    .voice-prompt { margin: 0 0 12px; color: var(--green-dark); font-size: 14px; line-height: 1.5; }
+    .voice-panel textarea { width: 100%; min-height: 108px; resize: vertical; border: 1px solid #b9d8cc; border-radius: 13px; padding: 13px 14px; outline: none; color: var(--ink); background: white; line-height: 1.5; }
+    .voice-panel textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(28,118,93,.1); }
+    .voice-controls { display: flex; align-items: center; gap: 10px; margin-top: 11px; }
+    .mic-button { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 10px 15px; color: white; background: var(--green); font-weight: 700; }
+    .mic-button.listening { background: #b74735; animation: pulse 1.4s infinite; }
+    .voice-status { color: var(--green-dark); font-size: 12px; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(183,71,53,.13); } }
+
+    .primary { width: 100%; border: 0; border-radius: 15px; padding: 16px 22px; color: white; background: var(--green); font-weight: 700; box-shadow: 0 10px 25px rgba(28,118,93,.22); transition: .2s; }
+    .primary:hover:not(:disabled) { background: var(--green-dark); transform: translateY(-1px); }
+    .primary:disabled { opacity: .42; cursor: not-allowed; box-shadow: none; }
+    .lookup-card { padding: 34px 28px; background: var(--ink); color: white; display: flex; flex-direction: column; justify-content: center; position: relative; overflow: hidden; }
+    .lookup-card::after { content: "✦"; position: absolute; right: -15px; top: -42px; font-size: 140px; color: rgba(255,255,255,.055); transform: rotate(12deg); }
+    .lookup-card .step { background: var(--yellow); color: var(--ink); }
+    .lookup-card .subtitle { color: rgba(255,255,255,.63); }
+    .field { margin-top: 24px; }
+    label { display: block; margin-bottom: 9px; font-size: 13px; font-weight: 600; }
+    input { width: 100%; border: 1px solid rgba(255,255,255,.23); border-radius: 14px; padding: 14px 15px; outline: none; color: white; background: rgba(255,255,255,.09); }
+    input::placeholder { color: rgba(255,255,255,.43); }
+    input:focus { border-color: var(--yellow); box-shadow: 0 0 0 3px rgba(246,215,111,.14); }
+    .group-box { margin: 26px 0 4px; padding: 20px; border: 1.5px solid var(--line); border-radius: 18px; background: #fbfcf8; }
+    .optional-toggle { display: flex; align-items: center; gap: 10px; margin: 0; cursor: pointer; }
+    .group-box .optional-toggle input { width: 18px; height: 18px; accent-color: var(--green); }
+    .group-details { display: none; margin-top: 18px; }
+    .group-details.active { display: block; animation: rise .25s ease; }
+    .group-box label { color: var(--ink); }
+    .group-box input { color: var(--ink); background: white; border-color: var(--line); }
+    .group-box input::placeholder { color: #9ba69f; }
+    .group-box input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(28,118,93,.1); }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 5px; margin-bottom: 18px; border-radius: 13px; background: #e9ede7; }
+    .mode-button { border: 0; border-radius: 9px; padding: 10px; color: var(--muted); background: transparent; font-size: 13px; font-weight: 700; }
+    .mode-button.active { color: var(--green-dark); background: white; box-shadow: 0 3px 10px rgba(24,55,47,.08); }
+    .group-help { min-height: 19px; margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+    .lookup-btn { margin-top: 12px; background: var(--yellow); color: var(--ink); box-shadow: none; }
+    .lookup-btn:hover:not(:disabled) { background: #ffe491; }
+    .error { min-height: 22px; margin: 10px 0 -4px; color: #ffb9a5; font-size: 13px; }
+
+    .result-wrap { max-width: 820px; margin: 28px auto 0; }
+    .back { border: 0; background: none; padding: 8px 0; color: var(--green); font-weight: 700; }
+    .result-card { margin-top: 18px; overflow: hidden; }
+    .result-top { padding: clamp(28px, 6vw, 52px); text-align: center; background: var(--ink); color: white; position: relative; }
+    .result-top::before, .result-top::after { content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,.05); }
+    .result-top::before { width: 190px; height: 190px; left: -90px; top: -80px; }
+    .result-top::after { width: 250px; height: 250px; right: -140px; bottom: -150px; }
+    .sparkle { font-size: 28px; margin-bottom: 8px; }
+    .result-top h2 { font-size: clamp(34px, 6vw, 52px); }
+    .username-label { margin-top: 26px; color: rgba(255,255,255,.6); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; }
+    .username-row { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+    .username { font-size: clamp(25px, 5vw, 38px); font-weight: 700; letter-spacing: -.03em; }
+    .copy { border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 8px 12px; background: rgba(255,255,255,.08); color: white; font-size: 13px; font-weight: 600; }
+    .save-note { margin: 9px 0 0; color: rgba(255,255,255,.58); font-size: 13px; }
+    .match-body { padding: clamp(26px, 5vw, 44px); }
+    .match-label { color: var(--green); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .match-name { margin-top: 5px; font-size: clamp(30px, 5vw, 43px); }
+    .match-text { color: var(--muted); line-height: 1.6; margin: 10px 0 24px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 9px; }
+    .pill { padding: 9px 13px; border-radius: 999px; background: #f2f3ef; font-size: 13px; font-weight: 600; }
+    .pill.shared { background: var(--mint); color: var(--green-dark); box-shadow: inset 0 0 0 1px #aed8c6; }
+    .legend { margin-top: 14px; color: var(--muted); font-size: 12px; }
+    .actions { display: flex; gap: 12px; margin-top: 30px; }
+    .secondary { flex: 1; border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 18px; background: white; color: var(--ink); font-weight: 700; }
+    .recommendations { padding: clamp(26px, 5vw, 44px); border-top: 1px solid var(--line); background: #f7f4ed; }
+    .recommendations[hidden] { display: none; }
+    .recommendation-head { display: flex; justify-content: space-between; gap: 20px; align-items: end; margin-bottom: 20px; }
+    .recommendation-head h3 { margin-top: 5px; font-size: clamp(27px, 4vw, 36px); }
+    .video-recommendation { display: grid; grid-template-columns: minmax(210px, 300px) 1fr; gap: clamp(20px, 4vw, 34px); align-items: center; padding: 18px; border-radius: 20px; background: white; box-shadow: 0 12px 35px rgba(32,65,54,.08); }
+    .video-frame { overflow: hidden; aspect-ratio: 9 / 16; border-radius: 16px; background: #0e1815; }
+    .video-frame video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .video-copy h4 { margin: 8px 0 10px; font-family: "Fraunces", Georgia, serif; font-size: clamp(25px, 4vw, 34px); letter-spacing: -.03em; }
+    .creator { color: var(--green); font-size: 13px; font-weight: 700; }
+    .video-copy p { color: var(--muted); line-height: 1.6; }
+    .tiktok-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; padding: 12px 17px; border-radius: 12px; color: white; background: var(--ink); text-decoration: none; font-weight: 700; }
+
+    footer { padding: 0 0 30px; text-align: center; color: var(--muted); font-size: 12px; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); padding: 11px 16px; border-radius: 12px; color: white; background: var(--ink); box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: .25s; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 800px) {
+      .flow-grid { grid-template-columns: 1fr; }
+      .interests { grid-template-columns: repeat(3, minmax(0,1fr)); }
+      .lookup-card { min-height: 350px; }
+      .video-recommendation { grid-template-columns: minmax(180px, 260px) 1fr; }
+    }
+    @media (max-width: 480px) {
+      .shell { width: min(100% - 22px, 1120px); }
+      header { padding-top: 18px; }
+      header .tiny-note { display: none; }
+      main { padding-top: 14px; }
+      .hero { margin-top: 10px; }
+      .interests { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .new-card { padding: 22px 18px; }
+      .card-head { gap: 12px; }
+      .lookup-card { padding: 28px 22px; }
+      .actions { flex-direction: column; }
+      .video-recommendation { grid-template-columns: 1fr; }
+      .video-frame { width: min(100%, 280px); margin: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">♡</span> Kindred</div>
+      <div class="tiny-note">Good conversations start with something in common.</div>
+    </header>
+
+    <main>
+      <section id="homeView" class="view active" aria-labelledby="home-title">
+        <div class="hero">
+          <span class="eyebrow">✦ One thoughtful connection</span>
+          <h1 id="home-title">Find someone on<br><em>your wavelength.</em></h1>
+          <p>Pick the things you love. We'll introduce you to one person who gets it — no swiping, no noise.</p>
+        </div>
+
+        <div class="flow-grid">
+          <section class="card new-card" aria-labelledby="interest-title">
+            <div class="card-head">
+              <span class="step">1</span>
+              <div><h2 id="interest-title">What are you into?</h2><p class="subtitle">Choose as many as you like.</p></div>
+            </div>
+            <div class="mode-switch interest-mode" role="group" aria-label="How to choose interests">
+              <button id="tagMode" class="mode-button active" type="button">Tap interests</button>
+              <button id="voiceMode" class="mode-button" type="button">🎙 Explain with voice</button>
+            </div>
+            <div id="voicePanel" class="voice-panel">
+              <p class="voice-prompt">Tell us what you enjoy in your own words. We’ll select any interests we recognise, and you can adjust the tags afterwards.</p>
+              <label for="voiceTranscript">Your explanation</label>
+              <textarea id="voiceTranscript" placeholder="For example: I love reading sci-fi, discovering new music and travelling..."></textarea>
+              <div class="voice-controls">
+                <button id="micButton" class="mic-button" type="button"><span aria-hidden="true">●</span> Start talking</button>
+                <span id="voiceStatus" class="voice-status" aria-live="polite">Or type your explanation above.</span>
+              </div>
+            </div>
+            <div id="interestGrid" class="interests"></div>
+            <div class="group-box">
+              <label class="optional-toggle" for="useGroupToggle">
+                <input id="useGroupToggle" type="checkbox" />
+                <span>Use a group code <span class="tiny-note">(optional)</span></span>
+              </label>
+              <div id="groupDetails" class="group-details">
+                <div class="mode-switch" role="group" aria-label="Group option">
+                  <button id="joinMode" class="mode-button active" type="button">Join a group</button>
+                  <button id="createMode" class="mode-button" type="button">Create a group</button>
+                </div>
+                <label id="groupLabel" for="groupInput">Enter your group's code</label>
+                <input id="groupInput" maxlength="20" placeholder="e.g. Meadow" autocomplete="off" />
+                <p id="groupHelp" class="group-help">Ask your organiser for the code. Try Meadow, Lantern, or Comet for a demo.</p>
+              </div>
+            </div>
+            <div id="selectionMeta" class="selection-meta" aria-live="polite">Select at least one interest to continue.</div>
+            <button id="matchButton" class="primary" type="button" disabled>Find my match <span aria-hidden="true">→</span></button>
+          </section>
+
+          <section class="card lookup-card" aria-labelledby="return-title">
+            <div class="card-head">
+              <span class="step">↩</span>
+              <div><h2 id="return-title">Been here before?</h2><p class="subtitle">Your match is right where you left them.</p></div>
+            </div>
+            <form id="lookupForm" novalidate>
+              <div class="field">
+                <label for="usernameInput">Already have a username?</label>
+                <input id="usernameInput" autocomplete="username" placeholder="e.g. BlueFoxMeadow" aria-describedby="lookupError" />
+              </div>
+              <button class="primary lookup-btn" type="submit">Find my profile</button>
+              <p id="lookupError" class="error" role="alert"></p>
+            </form>
+          </section>
+        </div>
+      </section>
+
+      <section id="resultView" class="view" aria-labelledby="resultTitle">
+        <div class="result-wrap">
+          <button id="backButton" class="back" type="button">← Back to home</button>
+          <article class="card result-card">
+            <div class="result-top">
+              <div class="sparkle" aria-hidden="true">✦</div>
+              <h2 id="resultTitle">You found your kindred.</h2>
+              <div class="username-label">Your new username</div>
+              <div class="username-row"><span id="resultUsername" class="username"></span><button id="copyButton" class="copy" type="button">Copy username</button></div>
+              <p class="save-note">Save this username — it's how you'll find your match again.</p>
+            </div>
+            <div class="match-body">
+              <div id="matchLabel" class="match-label">Your match</div>
+              <h3 id="matchName" class="match-name"></h3>
+              <p id="matchText" class="match-text"></p>
+              <div id="matchInterests" class="pills"></div>
+              <div class="legend">Green tags are interests you share.</div>
+              <div class="actions"><button id="startOverButton" class="secondary" type="button">Start over</button></div>
+            </div>
+            <section id="videoRecommendations" class="recommendations" hidden aria-labelledby="recommendationTitle">
+              <div class="recommendation-head">
+                <div><div class="match-label">Picked for your interests</div><h3 id="recommendationTitle">Watch a Tech find</h3></div>
+              </div>
+              <div id="videoRecommendationList"></div>
+            </section>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer>Private by design · Your profile stays in this browser</footer>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite">Username copied</div>
+
+  <script>
+    const INTERESTS = [
+      { name: 'Sport', icon: '⚽' }, { name: 'Fashion', icon: '✦' },
+      { name: 'Health & Beauty', icon: '🌿' }, { name: 'Reading', icon: '📖' },
+      { name: 'Gaming', icon: '🎮' }, { name: 'Music', icon: '♫' },
+      { name: 'Travel', icon: '✈' }, { name: 'Cooking', icon: '🍳' },
+      { name: 'Tech', icon: '⌘' }, { name: 'Art', icon: '🎨' }
+    ];
+
+    const SHOP_VIDEOS = [
+      {
+        id: 'customadventurist-7391982189598018859',
+        interest: 'Tech',
+        title: 'A clever technology find',
+        creator: '@customadventurist',
+        description: 'Recommended because technology is one of your selected interests.',
+        videoSrc: 'assets/videos/technology-customadventurist-7391982189598018859.mp4',
+        tiktokUrl: 'https://www.tiktok.com/@customadventurist/video/7391982189598018859'
+      }
+    ];
+
+    const DUMMY_USERS = [
+      { username: 'WhiteRabbit', groupCode: '', interests: ['Sport', 'Travel', 'Health & Beauty'] },
+      { username: 'BlueDog', groupCode: '', interests: ['Gaming', 'Tech', 'Music'] },
+      { username: 'YellowFrog', groupCode: '', interests: ['Cooking', 'Art', 'Travel'] },
+      { username: 'RedOtter', groupCode: '', interests: ['Reading', 'Music', 'Art'] },
+      { username: 'GreenOwl', groupCode: '', interests: ['Fashion', 'Health & Beauty', 'Reading'] },
+      { username: 'RedFoxMeadow', groupCode: 'Meadow', interests: ['Travel', 'Cooking', 'Sport'] },
+      { username: 'BlueOwlMeadow', groupCode: 'Meadow', interests: ['Reading', 'Tech', 'Music'] },
+      { username: 'GreenTigerMeadow', groupCode: 'Meadow', interests: ['Sport', 'Travel'] },
+      { username: 'AmberPandaMeadow', groupCode: 'Meadow', interests: ['Cooking', 'Health & Beauty', 'Art'] },
+      { username: 'SilverWolfLantern', groupCode: 'Lantern', interests: ['Gaming', 'Tech', 'Sport'] },
+      { username: 'VioletDeerLantern', groupCode: 'Lantern', interests: ['Fashion', 'Art', 'Music'] },
+      { username: 'CoralKoalaLantern', groupCode: 'Lantern', interests: ['Health & Beauty', 'Reading'] },
+      { username: 'GoldenHareLantern', groupCode: 'Lantern', interests: ['Fashion', 'Travel', 'Cooking'] },
+      { username: 'IndigoBearComet', groupCode: 'Comet', interests: ['Gaming', 'Music'] },
+      { username: 'MintFalconComet', groupCode: 'Comet', interests: ['Tech', 'Sport'] },
+      { username: 'RoseOtterComet', groupCode: 'Comet', interests: ['Art', 'Reading', 'Health & Beauty'] },
+      { username: 'TealLionComet', groupCode: 'Comet', interests: ['Music', 'Travel', 'Gaming'] }
+    ];
+
+    const COLORS = ['Crimson', 'Blue', 'Golden', 'Green', 'Silver', 'Violet', 'Coral', 'Amber', 'Indigo', 'Mint', 'Rose', 'Teal', 'White', 'Yellow'];
+    const ANIMALS = ['Rabbit', 'Fox', 'Owl', 'Panda', 'Wolf', 'Tiger', 'Otter', 'Falcon', 'Koala', 'Hare', 'Bear', 'Deer', 'Lion', 'Frog'];
+    const STORAGE_KEY = 'kindred_profiles_v2';
+    const selected = new Set();
+    let groupMode = 'join';
+    let interestMode = 'tags';
+    let recognition = null;
+    let isListening = false;
+
+    const INTEREST_KEYWORDS = {
+      'Sport': ['sport', 'sports', 'football', 'soccer', 'running', 'gym', 'fitness', 'tennis', 'cycling'],
+      'Fashion': ['fashion', 'style', 'clothes', 'clothing', 'outfit', 'designers'],
+      'Health & Beauty': ['health', 'beauty', 'skincare', 'wellness', 'makeup', 'self care', 'yoga'],
+      'Reading': ['reading', 'read', 'books', 'book', 'novel', 'literature', 'poetry'],
+      'Gaming': ['gaming', 'games', 'game', 'esports', 'xbox', 'playstation', 'nintendo'],
+      'Music': ['music', 'songs', 'song', 'concert', 'guitar', 'piano', 'singing'],
+      'Travel': ['travel', 'travelling', 'traveling', 'holidays', 'vacation', 'exploring', 'countries'],
+      'Cooking': ['cooking', 'cook', 'baking', 'bake', 'food', 'recipes', 'chef'],
+      'Tech': ['tech', 'technology', 'coding', 'programming', 'computers', 'gadgets', 'software'],
+      'Art': ['art', 'painting', 'drawing', 'creative', 'gallery', 'illustration', 'sculpture']
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const normalize = (value) => value.trim().toLowerCase();
+    const formatGroupCode = (value) => value.replace(/[^a-z0-9]+/gi, ' ').trim().split(/\s+/).filter(Boolean).map(word => word[0].toUpperCase() + word.slice(1).toLowerCase()).join('');
+    const getProfiles = () => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+      catch { return []; }
+    };
+    const saveProfiles = (profiles) => localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
+
+    function refreshInterestUI() {
+      document.querySelectorAll('.interest').forEach(button => button.setAttribute('aria-pressed', String(selected.has(button.dataset.interest))));
+      updateButton();
+      $('selectionMeta').textContent = selected.size ? `${selected.size} interest${selected.size === 1 ? '' : 's'} selected` : 'Select at least one interest to continue.';
+    }
+
+    function renderInterests() {
+      $('interestGrid').innerHTML = INTERESTS.map(({ name, icon }) => `
+        <button class="interest" type="button" data-interest="${name}" aria-pressed="false">
+          <span class="interest-icon" aria-hidden="true">${icon}</span>
+          <span class="interest-label">${name}</span>
+        </button>`).join('');
+      document.querySelectorAll('.interest').forEach(button => button.addEventListener('click', () => {
+        const name = button.dataset.interest;
+        selected.has(name) ? selected.delete(name) : selected.add(name);
+        refreshInterestUI();
+      }));
+    }
+
+    function setInterestMode(mode) {
+      interestMode = mode;
+      $('tagMode').classList.toggle('active', mode === 'tags');
+      $('voiceMode').classList.toggle('active', mode === 'voice');
+      $('voicePanel').classList.toggle('active', mode === 'voice');
+      if (mode === 'voice') $('voiceTranscript').focus();
+      else stopListening();
+    }
+
+    function analyseExplanation() {
+      const explanation = normalize($('voiceTranscript').value);
+      const recognised = [];
+      Object.entries(INTEREST_KEYWORDS).forEach(([interest, keywords]) => {
+        if (keywords.some(keyword => explanation.includes(keyword))) {
+          selected.add(interest);
+          recognised.push(interest);
+        }
+      });
+      refreshInterestUI();
+      if (explanation) $('voiceStatus').textContent = recognised.length
+        ? `Selected from your explanation: ${recognised.join(', ')}.`
+        : 'Keep explaining, or select a tag below if we missed it.';
+    }
+
+    function stopListening() {
+      if (recognition && isListening) recognition.stop();
+      isListening = false;
+      $('micButton').classList.remove('listening');
+      $('micButton').innerHTML = '<span aria-hidden="true">●</span> Start talking';
+    }
+
+    function setupVoice() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        $('micButton').disabled = true;
+        $('voiceStatus').textContent = 'Voice capture is not supported here, but you can type your explanation.';
+        return;
+      }
+      recognition = new SpeechRecognition();
+      recognition.lang = navigator.language || 'en-GB';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      let confirmed = '';
+      recognition.onstart = () => {
+        isListening = true;
+        confirmed = $('voiceTranscript').value.trim();
+        $('micButton').classList.add('listening');
+        $('micButton').innerHTML = '<span aria-hidden="true">■</span> Stop listening';
+        $('voiceStatus').textContent = 'Listening… speak naturally.';
+      };
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const words = event.results[i][0].transcript;
+          if (event.results[i].isFinal) confirmed += `${confirmed ? ' ' : ''}${words.trim()}`;
+          else interim += words;
+        }
+        $('voiceTranscript').value = `${confirmed}${interim ? ` ${interim}` : ''}`.trim();
+        analyseExplanation();
+      };
+      recognition.onerror = (event) => {
+        stopListening();
+        $('voiceStatus').textContent = event.error === 'not-allowed'
+          ? 'Microphone access was blocked. You can still type your explanation.'
+          : 'We couldn’t hear that. Try again or type your explanation.';
+      };
+      recognition.onend = () => {
+        const wasListening = isListening;
+        isListening = false;
+        stopListening();
+        if (wasListening) $('voiceStatus').textContent = 'Voice explanation captured. You can edit it or adjust the tags.';
+      };
+    }
+
+    function toggleListening() {
+      if (!recognition) return;
+      if (isListening) stopListening();
+      else {
+        try { recognition.start(); }
+        catch { $('voiceStatus').textContent = 'Voice capture is already starting…'; }
+      }
+    }
+
+    function updateButton() {
+      const groupRequired = $('useGroupToggle').checked;
+      $('matchButton').disabled = selected.size === 0 || (groupRequired && !formatGroupCode($('groupInput').value));
+    }
+
+    function toggleGroupOptions() {
+      const enabled = $('useGroupToggle').checked;
+      $('groupDetails').classList.toggle('active', enabled);
+      if (!enabled) {
+        $('groupInput').value = '';
+        $('groupHelp').textContent = 'Group matching is optional.';
+      }
+      updateButton();
+    }
+
+    function setGroupMode(mode) {
+      groupMode = mode;
+      $('joinMode').classList.toggle('active', mode === 'join');
+      $('createMode').classList.toggle('active', mode === 'create');
+      $('groupLabel').textContent = mode === 'create' ? 'Choose a new group code' : "Enter your group's code";
+      $('groupHelp').textContent = mode === 'create'
+        ? 'Use one memorable word. It will be added to every member’s username.'
+        : 'Ask your organiser for the code. Try Meadow, Lantern, or Comet for a demo.';
+    }
+
+    function generateUsername(groupCode) {
+      const taken = new Set([...DUMMY_USERS, ...getProfiles()].map(user => normalize(user.username)));
+      const possibilities = COLORS.flatMap(color => ANIMALS.map(animal => color + animal + groupCode)).filter(name => !taken.has(normalize(name)));
+      if (possibilities.length) return possibilities[Math.floor(Math.random() * possibilities.length)];
+      let suffix = 2;
+      while (taken.has(normalize(`BlueFox${suffix}${groupCode}`))) suffix++;
+      return `BlueFox${suffix}${groupCode}`;
+    }
+
+    function findMatch(interests, ownUsername, groupCode) {
+      const pool = [...DUMMY_USERS, ...getProfiles()]
+        .filter(user => normalize(user.username) !== normalize(ownUsername))
+        .filter(user => normalize(user.groupCode || '') === normalize(groupCode))
+        .filter(user => !user.matchUsername)
+        .map(user => ({ ...user, overlap: user.interests.filter(item => interests.includes(item)).length }))
+        .filter(user => user.overlap > 0);
+      if (!pool.length) return null;
+      const max = Math.max(...pool.map(user => user.overlap));
+      const best = pool.filter(user => user.overlap === max);
+      return best[Math.floor(Math.random() * best.length)];
+    }
+
+    function createProfile() {
+      const interests = [...selected];
+      const usesGroup = $('useGroupToggle').checked;
+      const groupCode = usesGroup ? formatGroupCode($('groupInput').value) : '';
+      if (!interests.length || (usesGroup && !groupCode)) return;
+      const profiles = getProfiles();
+      const groupExists = [...DUMMY_USERS, ...profiles].some(user => normalize(user.groupCode || '') === normalize(groupCode));
+      if (usesGroup && groupMode === 'create' && groupExists) { $('groupHelp').textContent = 'That group already exists. Choose Join a group instead, or use a different code.'; return; }
+      if (usesGroup && groupMode === 'join' && !groupExists) { $('groupHelp').textContent = "We couldn't find that group. Check the code, or create it as a new group."; return; }
+      const username = generateUsername(groupCode);
+      const match = findMatch(interests, username, groupCode);
+      const profile = { username, groupCode, interests, interestExplanation: $('voiceTranscript').value.trim(), matchUsername: match?.username || null, createdAt: new Date().toISOString() };
+      if (match && !DUMMY_USERS.some(user => normalize(user.username) === normalize(match.username))) {
+        const partner = profiles.find(user => normalize(user.username) === normalize(match.username));
+        if (partner) partner.matchUsername = username;
+      }
+      profiles.push(profile);
+      saveProfiles(profiles);
+      showProfile(profile, match, true);
+    }
+
+    function resolveMatch(profile) {
+      const all = [...DUMMY_USERS, ...getProfiles()].filter(user => normalize(user.groupCode || '') === normalize(profile.groupCode || ''));
+      return all.find(user => normalize(user.username) === normalize(profile.matchUsername)) || {
+        username: profile.matchUsername,
+        interests: profile.matchInterests || []
+      };
+    }
+
+    function showProfile(profile, match = resolveMatch(profile), isNew = false) {
+      if (!profile.matchUsername) {
+        const freshMatch = findMatch(profile.interests, profile.username, profile.groupCode);
+        if (freshMatch) {
+          const profiles = getProfiles();
+          const saved = profiles.find(user => normalize(user.username) === normalize(profile.username));
+          if (saved) {
+            saved.matchUsername = freshMatch.username;
+            const partner = profiles.find(user => normalize(user.username) === normalize(freshMatch.username));
+            if (partner) partner.matchUsername = saved.username;
+            profile = saved;
+            saveProfiles(profiles);
+          }
+          match = freshMatch;
+        }
+      }
+      $('resultUsername').textContent = profile.username;
+      if (!profile.matchUsername || !match?.username) {
+        $('resultTitle').textContent = isNew ? (profile.groupCode ? 'Your group is ready.' : 'Your profile is ready.') : 'Welcome back.';
+        $('matchLabel').textContent = profile.groupCode ? `Group · ${profile.groupCode}` : 'General matching pool';
+        $('matchName').textContent = 'Waiting for your match';
+        $('matchText').textContent = profile.groupCode
+          ? `Share the group code “${profile.groupCode}”. When someone with a shared interest joins, look up your username again to see your match.`
+          : 'When another person with a shared interest joins, look up your username again to see your match.';
+        $('matchInterests').innerHTML = profile.groupCode ? `<span class="pill shared">Group code: ${profile.groupCode}</span>` : '';
+        document.querySelector('.legend').textContent = profile.groupCode ? 'Matches only happen between members of this group.' : 'You are matching with people who are not using a group code.';
+        renderVideoRecommendations(profile, null);
+        showView('resultView');
+        return;
+      }
+      $('resultTitle').textContent = isNew ? 'You found your kindred.' : 'Welcome back.';
+      $('matchLabel').textContent = profile.groupCode ? `Your match · ${profile.groupCode}` : 'Your match';
+      $('matchName').textContent = match.username;
+      const shared = match.interests.filter(item => profile.interests.includes(item));
+      $('matchText').textContent = shared.length === 1
+        ? `You both share a spark for ${shared[0]}. Here's everything ${match.username} is into:`
+        : `You share ${shared.length} interests — ${shared.join(' and ')}. Here's everything ${match.username} is into:`;
+      $('matchInterests').innerHTML = match.interests.map(item => `<span class="pill ${shared.includes(item) ? 'shared' : ''}">${item}${shared.includes(item) ? ' · shared' : ''}</span>`).join('');
+      document.querySelector('.legend').textContent = 'Green tags are interests you share.';
+      renderVideoRecommendations(profile, match);
+      showView('resultView');
+    }
+
+    function renderVideoRecommendations(profile, match) {
+      const relevantInterests = new Set(profile.interests);
+      const recommendations = SHOP_VIDEOS.filter(item => relevantInterests.has(item.interest));
+      $('videoRecommendations').hidden = recommendations.length === 0;
+      $('videoRecommendationList').innerHTML = recommendations.map(item => `
+        <article class="video-recommendation">
+          <div class="video-frame">
+            <video controls playsinline preload="metadata" aria-label="${item.title}">
+              <source src="${item.videoSrc}" type="video/mp4" />
+              Your browser does not support embedded video.
+            </video>
+          </div>
+          <div class="video-copy">
+            <span class="pill shared">${item.interest}</span>
+            <h4>${item.title}</h4>
+            <div class="creator">Video by ${item.creator}</div>
+            <p>${item.description}</p>
+            <a class="tiktok-link" href="${item.tiktokUrl}" target="_blank" rel="noopener noreferrer">Watch on TikTok <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>`).join('');
+    }
+
+    function showView(id) {
+      document.querySelectorAll('.view').forEach(view => view.classList.toggle('active', view.id === id));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (id === 'resultView') $('resultTitle').focus?.();
+    }
+
+    function resetHome() {
+      document.querySelectorAll('video').forEach(video => video.pause());
+      selected.clear();
+      stopListening();
+      document.querySelectorAll('.interest').forEach(button => button.setAttribute('aria-pressed', 'false'));
+      $('matchButton').disabled = true;
+      $('selectionMeta').textContent = 'Select at least one interest to continue.';
+      $('groupInput').value = '';
+      $('useGroupToggle').checked = false;
+      $('groupDetails').classList.remove('active');
+      $('voiceTranscript').value = '';
+      $('voiceStatus').textContent = recognition ? 'Or type your explanation above.' : 'Voice capture is not supported here, but you can type your explanation.';
+      setInterestMode('tags');
+      setGroupMode('join');
+      $('usernameInput').value = '';
+      $('lookupError').textContent = '';
+      showView('homeView');
+    }
+
+    function lookup(event) {
+      event.preventDefault();
+      const query = normalize($('usernameInput').value);
+      $('lookupError').textContent = '';
+      if (!query) { $('lookupError').textContent = 'Enter your username to continue.'; return; }
+      const profile = getProfiles().find(user => normalize(user.username) === query);
+      if (!profile) { $('lookupError').textContent = "We couldn't find that username in this browser. Check the spelling and try again."; return; }
+      showProfile(profile);
+    }
+
+    async function copyUsername() {
+      const value = $('resultUsername').textContent;
+      try { await navigator.clipboard.writeText(value); }
+      catch {
+        const helper = document.createElement('textarea'); helper.value = value; document.body.appendChild(helper); helper.select(); document.execCommand('copy'); helper.remove();
+      }
+      $('toast').classList.add('show');
+      $('copyButton').textContent = 'Copied!';
+      setTimeout(() => { $('toast').classList.remove('show'); $('copyButton').textContent = 'Copy username'; }, 1800);
+    }
+
+    renderInterests();
+    setupVoice();
+    $('tagMode').addEventListener('click', () => setInterestMode('tags'));
+    $('voiceMode').addEventListener('click', () => setInterestMode('voice'));
+    $('voiceTranscript').addEventListener('input', analyseExplanation);
+    $('micButton').addEventListener('click', toggleListening);
+    $('groupInput').addEventListener('input', updateButton);
+    $('useGroupToggle').addEventListener('change', toggleGroupOptions);
+    $('joinMode').addEventListener('click', () => setGroupMode('join'));
+    $('createMode').addEventListener('click', () => setGroupMode('create'));
+    $('matchButton').addEventListener('click', createProfile);
+    $('lookupForm').addEventListener('submit', lookup);
+    $('copyButton').addEventListener('click', copyUsername);
+    $('backButton').addEventListener('click', resetHome);
+    $('startOverButton').addEventListener('click', resetHome);
+  </script>
+</body>
+</html>
